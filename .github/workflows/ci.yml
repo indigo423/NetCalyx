@@ -331,7 +331,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install cargo-generate-rpm
-        run: cargo install cargo-generate-rpm
+        uses: taiki-e/install-action@cargo-generate-rpm
       - name: Build netcalyx-collector
         run: cargo build --locked --release -p netcalyx-collector
       - name: Strip netcalyx-collector binary
@@ -384,7 +384,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install cargo-deb
-        run: cargo install cargo-deb
+        uses: taiki-e/install-action@cargo-deb
       - name: Build netcalyx-collector
         run: cargo build --locked --release -p netcalyx-collector
       - name: Build DEB package
