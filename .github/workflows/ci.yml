@@ -498,6 +498,7 @@ jobs:
   # Available GitHub Actions runner images: https://github.com/actions/runner-images
   build-pcap-decoder-bin:
     runs-on: ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
     container: ${{ matrix.container }}
     needs: version
     name: Build pcap-decoder binary (${{ matrix.dist_and_arch }})
@@ -569,6 +570,7 @@ jobs:
   # Build pcap-tools binary
   build-pcap-tools-bin:
     runs-on: ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
     container: ${{ matrix.container }}
     needs: version
     name: Build pcap-tools binary (${{ matrix.dist_and_arch }})
@@ -655,6 +657,7 @@ jobs:
   # cross-compiled from arm64 macos-latest.
   build-yang-consumer-bin:
     runs-on: ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
     container: ${{ matrix.container }}
     needs: version
     name: Build yang-consumer binary (${{ matrix.dist_and_arch }})
