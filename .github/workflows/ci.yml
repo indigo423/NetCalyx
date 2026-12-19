@@ -80,7 +80,8 @@ jobs:
       fail-fast: false
       matrix:
         # TODO: enable msrv checks once NetCalyx is more stable
-        rust: [nightly, beta, stable]
+        # Pull requests test stable only; main, nightly and release test all three.
+        rust: ${{ github.event_name == 'pull_request' && fromJSON('["stable"]') || fromJSON('["nightly", "beta", "stable"]') }}
     timeout-minutes: 45
     env:
       TRYBUILD: overwrite
@@ -106,8 +107,8 @@ jobs:
     name: macOS
     runs-on: macos-latest
     timeout-minutes: 45
-    # macOS runners are often unavailable (capacity); only block on main/scheduled runs
-    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    # macOS runners are scarce; run on main, nightly and release only.
+    if: github.event_name != 'pull_request'
     env:
       TRYBUILD: overwrite
     steps:
@@ -201,6 +202,7 @@ jobs:
     # codecov.io
     runs-on: ubuntu-24.04
     name: ubuntu / stable / coverage
+    if: github.event_name != 'pull_request'
     env:
       TRYBUILD: overwrite
       NETCALYX_CUSTOM_XML_PATHS: ""
