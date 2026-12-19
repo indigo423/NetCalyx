@@ -289,7 +289,9 @@ jobs:
         run: |
           packaging=true
           if [ "$EVENT" = pull_request ]; then
-            changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+            # Three dots: only what the PR changed since it branched, not
+            # what main changed since then.
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
             echo "$changed"
             grep -qE '^crates/collector/Dockerfile$|^\.dockerignore$|(^|/)Cargo\.toml$|^Cargo\.lock$|^crates/collector/config_ci_rpm_test\.yaml$|^\.github/workflows/' <<< "$changed" || packaging=false
           fi
@@ -299,7 +301,7 @@ jobs:
     runs-on: ubuntu-24.04
     name: Calculate version information
     needs: changes
-    if: needs.changes.outputs.packaging == 'true' || github.event_name != 'pull_request'
+    if: needs.changes.outputs.packaging == 'true'
     outputs:
       version: ${{ steps.version_and_release.outputs.VERSION }}
       release: ${{ steps.version_and_release.outputs.RELEASE }}
