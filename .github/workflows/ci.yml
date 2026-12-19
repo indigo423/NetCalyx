@@ -268,9 +268,38 @@ jobs:
   # Output mapping from this job:
   # - version/release are used by RPM packaging.
   # - deb_version/deb_release are used by DEB packaging.
+  # Decide whether this run builds packages. Always on main, nightly and
+  # release. On a pull request only when a packaging input changed.
+  changes:
+    runs-on: ubuntu-24.04
+    name: Detect packaging changes
+    outputs:
+      packaging: ${{ steps.filter.outputs.packaging }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check changed paths
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          packaging=true
+          if [ "$EVENT" = pull_request ]; then
+            changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+            echo "$changed"
+            grep -qE '^crates/collector/Dockerfile$|^\.dockerignore$|(^|/)Cargo\.toml$|^Cargo\.lock$|^crates/collector/config_ci_rpm_test\.yaml$|^\.github/workflows/' <<< "$changed" || packaging=false
+          fi
+          echo "packaging=$packaging" >> "$GITHUB_OUTPUT"
+
   version:
     runs-on: ubuntu-24.04
     name: Calculate version information
+    needs: changes
+    if: needs.changes.outputs.packaging == 'true' || github.event_name != 'pull_request'
     outputs:
       version: ${{ steps.version_and_release.outputs.VERSION }}
       release: ${{ steps.version_and_release.outputs.RELEASE }}
@@ -303,6 +332,8 @@ jobs:
   build-collector-docker:
     runs-on: ubuntu-24.04
     name: Build collector docker image
+    needs: changes
+    if: needs.changes.outputs.packaging == 'true'
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -317,7 +348,8 @@ jobs:
   # Build RPM packages for different distributions
   build-collector-rpm:
     runs-on: ubuntu-24.04
-    needs: version
+    needs: [version, changes]
+    if: needs.changes.outputs.packaging == 'true'
     strategy:
       matrix: &rpm-matrix
         include:
@@ -372,7 +404,8 @@ jobs:
 
   build-collector-deb:
     runs-on: ubuntu-24.04
-    needs: version
+    needs: [version, changes]
+    if: needs.changes.outputs.packaging == 'true'
     strategy:
       matrix: &deb-matrix
         include:
@@ -759,7 +792,7 @@ jobs:
     name: CI result
     runs-on: ubuntu-24.04
     if: always()
-    needs: [fmt, license, build, test, macos, doc, clippy, coverage, version,
+    needs: [fmt, license, build, test, macos, doc, clippy, coverage, changes, version,
             build-collector-docker, build-collector-rpm, build-collector-deb,
             test-collector-rpm, test-collector-deb, build-pcap-decoder-bin,
             build-pcap-tools-bin, build-yang-consumer-bin, commitlint]
