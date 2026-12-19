@@ -746,3 +746,22 @@ jobs:
       - name: Validate PR commits with commitlint
         if: github.event_name == 'pull_request'
         run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+
+  # Single required check. Fails if any job it needs failed or was cancelled.
+  # A skipped job counts as passed, so jobs can be gated off pull requests
+  # without touching branch protection.
+  ci-result:
+    name: CI result
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: [fmt, license, build, test, macos, doc, clippy, coverage, version,
+            build-collector-docker, build-collector-rpm, build-collector-deb,
+            test-collector-rpm, test-collector-deb, build-pcap-decoder-bin,
+            build-pcap-tools-bin, build-yang-consumer-bin, commitlint]
+    steps:
+      - name: Check job results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
